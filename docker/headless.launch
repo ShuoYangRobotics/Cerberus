@@ -1,0 +1,20 @@
+<!-- Headless run of one estimator on one bag (no RViz, no loop_fusion, no robot_state_publisher).
+     pkg/type: vilo/vilo (Cerberus) or vins/vins_node (VINS-Fusion baseline). -->
+<launch>
+    <arg name="config" />
+    <arg name="bag" />
+    <arg name="rate" default="0.25" />
+    <arg name="pkg" default="vilo" />
+    <arg name="type" default="vilo" />
+    <arg name="gt_topic" default="/mocap_node/mocap/pose" />
+    <param name="/use_sim_time" value="true"/>
+
+    <node name="estimator" pkg="$(arg pkg)" type="$(arg type)" args="$(arg config)" output="screen">
+        <remap from="/mocap_node/Robot_1/pose" to="$(arg gt_topic)" />
+    </node>
+
+    <!-- the bag player ends the launch: wait 2 s for the estimator, play, then let it drain 5 s -->
+    <node pkg="rosbag" type="play" name="player" output="screen" required="true"
+          args="--clock -q -r $(arg rate) $(arg bag)"
+          launch-prefix="bash -c 'sleep 2; $0 $@; sleep 5' " />
+</launch>
